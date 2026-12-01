@@ -44,10 +44,11 @@ command line.
 | --min-coding-length      | 60      | Output is filtered to remove genes with a total coding length shorter than this value                                                                                                                                                        |
 | --min-intron-length      | 50      | Minimum intron length in bp for U2-type introns (GT-AG and GC-AG; also covers U12-type GT-AG introns). Values below 2 act as 2                                                                                                               |
 | --min-intron-length-u12  | 30      | Minimum intron length in bp for U12-type AT-AC introns. Values below 2 act as 2                                                                                                                                                              |
-| --post-config-path       | /       | YAML config file for helixer_post_bin with further post-processing parameters, see [HelixerPost options](#4-helixerpost-options)                                                                                                             |
+| --post-config-path       | /       | YAML config file with further post-processing parameters, the same as for `helixer_post_bin --config`; more details can be found [here](#helixerpost-config-file)                                                                            |
 | --post-threads           | 4       | Number of CPU threads for post-processing; 0 uses all available cores, as does a number larger than the available cores                                                                                                                      |
 | --post-max-in-flight-mbp | 4       | Cap on the total length in Mbp of the candidate regions queued or being decoded at a time; bounds the peak memory on genomes with many long candidate regions (e.g. human) and does not change the output. Lower it if memory is very short. |
 
+### Order of precedence
 For each post-processing parameter, the first of these sources that sets it is used:
 1. Helixer.py command line
 2. Helixer.py config file (`config/helixer_config.yaml` or `--config-path`)
@@ -166,28 +167,82 @@ helixer_post_bin --peak-threshold 0.9 --min-intron-length 30 --min-intron-length
 Besides the post-processing parameters of Helixer.py (same names and defaults, except for the
 Helixer.py-only `--post-*` options), `helixer_post_bin` has the following options:
 
-| Parameter              | Default             | Explanation                                                                                                                                                                                                                                                               |
-|:-----------------------|:--------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| -c/--config            | /                   | YAML config file with all post-processing parameters, including those without a command line option (minimum intron length per intron class, splice-flag booleans, per-donor fixed penalties); command line options override its values. Helixer.py: `--post-config-path` |
-| --print-default-config | False               | Writes all defaults as a YAML config file template to stdout and exits                                                                                                                                                                                                    |
-| -j/--threads           | 4                   | Number of threads for the hidden Markov model decoding; 0 uses all available cores, as does a number larger than the available cores. Helixer.py: `--post-threads` (default 4)                                                                                            |
-| --max-in-flight-mbp    | 4                   | Cap on the total length in Mbp of the candidate regions queued or being decoded at a time; does not change the output. Helixer.py: `--post-max-in-flight-mbp`                                                                                                             |
-| --rating               | /                   | Per-base rating output file (reference vs. prediction for each base and strand); only written when given; very large, roughly 230 bytes per bp                                                                                                                            |
-| -v/--verbose           | False               | Prints per-sequence and per-strand ratings, one line per sequence and candidate region and the decoded hidden Markov model regions                                                                                                                                        |
-| --hmm-prob-floor       | 1e-9                | Floor applied to the predicted probabilities before the negative-log conversion                                                                                                                                                                                           |
-| --hmm-phase-retain     | 0.2                 | Weight given to the predicted phase signal (0 ignores it, 1 trusts it fully)                                                                                                                                                                                              |
-| --hmm-start-weight     | 1000                | Multiplicative weight on the start codon base-match penalty                                                                                                                                                                                                               |
-| --hmm-stop-weight      | 1000                | Multiplicative weight on the stop codon base-match penalty                                                                                                                                                                                                                |
-| --hmm-donor-weight     | 2                   | Multiplicative weight on the splice donor base-match penalty                                                                                                                                                                                                              |
-| --hmm-acceptor-weight  | 2                   | Multiplicative weight on the splice acceptor base-match penalty                                                                                                                                                                                                           |
+| Parameter              | Default | Explanation                                                                                                                                                                                                                                                                                                                                |
+|:-----------------------|:--------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| -c/--config            | /       | YAML config file with all post-processing parameters, including those without a command line option (minimum intron length per intron class, splice flags, donor fixed penalties per intron class; more details can be found [here](#helixerpost-config-file)); command line options override its values. Helixer.py: `--post-config-path` |
+| --print-default-config | False   | Writes all defaults as a YAML config file template to stdout and exits                                                                                                                                                                                                                                                                     |
+| -j/--threads           | 4       | Number of threads for the hidden Markov model decoding; 0 uses all available cores, as does a number larger than the available cores. Helixer.py: `--post-threads` (default 4)                                                                                                                                                             |
+| --max-in-flight-mbp    | 4       | Cap on the total length in Mbp of the candidate regions queued or being decoded at a time; does not change the output. Helixer.py: `--post-max-in-flight-mbp`                                                                                                                                                                              |
+| --rating               | /       | Per-base rating output file (reference vs. prediction for each base and strand); only written when given; very large, roughly 230 bytes per bp                                                                                                                                                                                             |
+| -v/--verbose           | False   | Prints per-sequence and per-strand ratings, one line per sequence and candidate region and the decoded hidden Markov model regions                                                                                                                                                                                                         |
+| --hmm-prob-floor       | 1e-9    | Floor applied to the predicted probabilities before the negative-log conversion                                                                                                                                                                                                                                                            |
+| --hmm-phase-retain     | 0.2     | Weight given to the predicted phase signal (0 ignores it, 1 trusts it fully)                                                                                                                                                                                                                                                               |
+| --hmm-start-weight     | 1000    | Multiplicative weight on the start codon base-match penalty                                                                                                                                                                                                                                                                                |
+| --hmm-stop-weight      | 1000    | Multiplicative weight on the stop codon base-match penalty                                                                                                                                                                                                                                                                                 |
+| --hmm-donor-weight     | 2       | Multiplicative weight on the splice donor base-match penalty                                                                                                                                                                                                                                                                               |
+| --hmm-acceptor-weight  | 2       | Multiplicative weight on the splice acceptor base-match penalty                                                                                                                                                                                                                                                                            |
 
-`helixer_post_bin --print-default-config > helixer_post_config.yml` writes all defaults as a config
-file template; after editing, it can be passed to Helixer.py with `--post-config-path`. The
-[HelixerPost README](https://github.com/usadellab/HelixerPost#parameters) describes the config
-options in more detail.
 The detailed `--verbose` output is only available in the
 [3-step workflow](../README.md#3-step-inference), which keeps the genome and predictions h5 files, so the post-processing can be
 rerun without a new prediction.
+
+### HelixerPost config file
+All post-processing parameters can be set in one YAML config file, which works the same when passed to
+Helixer.py with `--post-config-path` or to `helixer_post_bin` with `-c/--config`. `helixer_post_bin` also has
+command line options for some of them (the `--hmm-*` options above), which Helixer.py does not have; with
+Helixer.py, these can only be set in the config file. As is standard for command line tools, command line options
+take precedence over the values in the config file (for Helixer.py, see the
+[order of precedence](#order-of-precedence)).
+
+The default config file of HelixerPost with all parameters and their defaults can be found
+[here](https://github.com/usadellab/HelixerPost/blob/main/example/default_config.yml);
+`helixer_post_bin --print-default-config > helixer_post_config.yml` writes the same file as a template.
+More details on the config options can be found in the
+[HelixerPost README](https://github.com/usadellab/HelixerPost#parameters).
+
+The following parameters are set in the config file; apart from the minimum intron lengths, they have no command line option:
+
+| Config key                           | Default | Explanation                                                                                                                                                                                                               |
+|:-------------------------------------|:--------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| hmm.minimum_intron_lengths.u2_gt_ag  | 50      | Minimum intron length in bp for U2-type GT-AG introns (also covers U12-type GT-AG introns); `--min-intron-length` sets it and `u2_gc_ag` to the same value                                                                |
+| hmm.minimum_intron_lengths.u2_gc_ag  | 50      | Minimum intron length in bp for U2-type GC-AG introns                                                                                                                                                                     |
+| hmm.minimum_intron_lengths.u12_at_ac | 30      | Minimum intron length in bp for U12-type AT-AC introns; the same as `--min-intron-length-u12`                                                                                                                             |
+| hmm.donor_fixed_penalty.u2_gt_ag     | 20      | Fixed penalty added to every splice donor of U2-type GT-AG introns in the hidden Markov model; higher values predict fewer introns, e.g. fewer 1 bp CDS pieces (see [1 bp CDS cause](performance.md#cds-pieces-of-1-bp))  |
+| hmm.donor_fixed_penalty.u2_gc_ag     | 20      | Fixed penalty added to every splice donor of U2-type GC-AG introns in the hidden Markov model; higher values predict fewer introns, e.g. fewer 1 bp CDS pieces (see [1 bp CDS cause](performance.md#cds-pieces-of-1-bp))  |
+| hmm.donor_fixed_penalty.u12_at_ac    | 20      | Fixed penalty added to every splice donor of U12-type AT-AC introns in the hidden Markov model; higher values predict fewer introns, e.g. fewer 1 bp CDS pieces (see [1 bp CDS cause](performance.md#cds-pieces-of-1-bp)) |
+| hmm.splice.utr5                      | true    | Allows introns within the 5' UTR                                                                                                                                                                                          |
+| hmm.splice.utr5_start                | true    | Allows introns between the 5' UTR and the start codon                                                                                                                                                                     |
+| hmm.splice.start                     | true    | Allows introns within the start codon                                                                                                                                                                                     |
+| hmm.splice.start_coding              | true    | Allows introns between the start codon and the coding sequence                                                                                                                                                            |
+| hmm.splice.coding                    | true    | Allows introns within the coding sequence                                                                                                                                                                                 |
+| hmm.splice.coding_stop               | true    | Allows introns between the coding sequence and the stop codon                                                                                                                                                             |
+| hmm.splice.stop                      | true    | Allows introns within the stop codon                                                                                                                                                                                      |
+| hmm.splice.stop_utr3                 | true    | Allows introns between the stop codon and the 3' UTR                                                                                                                                                                      |
+| hmm.splice.utr3                      | true    | Allows introns within the 3' UTR                                                                                                                                                                                          |
+
+#### Config file examples
+A config file only needs the keys that differ from the defaults; omitted keys keep their default
+values. For example, a file with higher donor fixed penalties and donor/acceptor weights, which
+predict fewer CDS pieces of 1 bp (the evaluation can be found [here](performance.md#cds-pieces-of-1-bp)). The current default
+values for Helixer `v0.3.8` are:
+```yaml
+hmm:
+  weights:
+    donor: 2.0
+    acceptor: 2.0
+  donor_fixed_penalty:
+    u2_gt_ag: 20.0
+    u2_gc_ag: 20.0
+    u12_at_ac: 20.0
+```
+```bash
+Helixer.py --post-config-path helixer_post_config.yml ...
+# or
+helixer_post_bin --config helixer_post_config.yml genome.h5 predictions.h5 output.gff3
+```
+
+Helixer v0.3.7 (HelixerPost before 0.4.0) used a donor fixed penalty of 0 and a donor/acceptor
+weight of 1.
 
 ## 5. import2geenuff.py options
 (see [GeenuFF repository](https://github.com/usadellab/GeenuFF/tree/main))

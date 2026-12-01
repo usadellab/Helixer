@@ -65,13 +65,21 @@ otherwise. Shared by both versions:
 
 Differences:
 
-| Step               | Setting                        | v0.3.7                                                                                                 | v0.3.8                                                               |
-|:-------------------|:-------------------------------|:-------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------|
-| `fasta2h5.py`      | processes                      | 1 (`--no-multiprocess`; by default it forks up to CPU count - 1 processes, which is oftentimes slower) | 1 (no multiprocessing)                                               |
-| `HybridModel.py`   | compression of the predictions | in the main thread                                                                                     | in 4 threads (`--compression-threads` default)                       |
-| `helixer_post_bin` | donor penalties (all three)    | 0 (hardcoded)                                                                                          | 20                                                                   |
-| `helixer_post_bin` | HMM donor/acceptor weight      | 1                                                                                                      | 2                                                                    |
-| `helixer_post_bin` | threads                        | 1 (no threads option before HelixerPost 0.4.0)                                                         | 4 (`--threads 4 --max-in-flight-mbp 4`, as `Helixer.py` passes them) |
+| Step               | Setting                                                                                                                                                              | v0.3.7                                                                                                 | v0.3.8                                                               |
+|:-------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------|
+| `fasta2h5.py`      | processes (`--no-multiprocess`, v0.3.7 only)                                                                                                                         | 1 (`--no-multiprocess`; by default it forks up to CPU count - 1 processes, which is oftentimes slower) | 1 (no multiprocessing)                                               |
+| `HybridModel.py`   | compression of the predictions (`--compression-threads`, v0.3.8 only)                                                                                                | in the main thread                                                                                     | in 4 threads (default)                                               |
+| `helixer_post_bin` | donor fixed penalty per intron class (config file only: `hmm.donor_fixed_penalty.u2_gt_ag`, `hmm.donor_fixed_penalty.u2_gc_ag`, `hmm.donor_fixed_penalty.u12_at_ac`) | 0 (hardcoded; U12-type GT-AG introns are a fourth class, decoded as U2-type GT-AG in v0.3.8)           | 20                                                                   |
+| `helixer_post_bin` | HMM donor and acceptor weight (`hmm.weights.donor`, `hmm.weights.acceptor`; `--hmm-donor-weight`, `--hmm-acceptor-weight`)                                           | 1 (hardcoded)                                                                                          | 2                                                                    |
+| `helixer_post_bin` | threads (`-j/--threads`, `--max-in-flight-mbp`)                                                                                                                      | 1 (no threads option before HelixerPost 0.4.0)                                                         | 4 (`--threads 4 --max-in-flight-mbp 4`, as `Helixer.py` passes them) |
+
+All post-processing parameters can be set in one HelixerPost config file, which works the same when passed
+to `Helixer.py` with `--post-config-path` or to `helixer_post_bin` with `--config`. `helixer_post_bin` also
+has extra command line options for some of them (e.g. `--hmm-donor-weight`), which `Helixer.py` does not have,
+they can only set in the config file instead. The default config file with all parameters can be found
+[here](https://github.com/usadellab/HelixerPost/blob/main/example/default_config.yml).
+Small examples of config files, including one with the HMM values of v0.3.7, can be found
+[here](helixer_options.md#config-file-examples).
 
 Wall time and peak resident memory (RSS) of each step were measured with GNU
 time (`/usr/bin/time -v`), the GPU memory with `nvidia-smi` every 10 s.
@@ -157,10 +165,11 @@ v0.3.8 predicts 60 to 69% fewer CDS pieces of 1 bp than v0.3.7 (e.g. 3,044
 instead of 9,448 in *C. arabica*), though still more than the reference
 annotations contain (12 to 51).
 
-Fewer CDS pieces of 1 bp can be predicted with higher donor penalties
-(`hmm.donor_fixed_penalty`, default 20) and donor/acceptor weights
-(`hmm.weights`, default 2) in a `--post-config-path` file (template:
-`helixer_post_bin --print-default-config`). In tests on further genomes, higher
+Fewer CDS pieces of 1 bp can be predicted with higher donor fixed penalties
+(`hmm.donor_fixed_penalty.u2_gt_ag`, `.u2_gc_ag` and `.u12_at_ac`, default 20)
+and donor/acceptor weights (`hmm.weights.donor` and `hmm.weights.acceptor`,
+default 2) in the config file; small examples of config files can be found
+[here](helixer_options.md#config-file-examples). In tests on further genomes, higher
 values removed more CDS pieces of 1 bp and slightly raised the exon and intron
 F1, but split more genes at introns that RNA-seq reads show to belong to one
 transcript and very slightly lowered the share of proteins OMArk finds consistent
