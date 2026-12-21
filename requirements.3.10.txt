@@ -32,7 +32,7 @@ MarkupSafe==2.1.5
 ml-dtypes==0.3.2
 numcodecs==0.12.1
 numpy==1.26.4
-oauthlib==4.0.0
+oauthlib==4.0.1
 opt-einsum==3.3.0
 packaging==24.0
 pluggy==1.6.0
