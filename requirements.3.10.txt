@@ -39,7 +39,7 @@ pluggy==1.6.0
 prettytable==3.10.0
 protobuf==4.25.8
 psutil==5.9.8
-pyasn1==0.6.4
+pyasn1==0.6.5
 pyasn1-modules==0.4.2
 Pygments==2.21.0
 pysam==0.22.0
